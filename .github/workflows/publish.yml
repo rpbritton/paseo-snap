@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Plan only, do not build or upload
+        description: Plan only, do not build, upload, or release
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: write
