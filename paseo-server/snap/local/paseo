@@ -1,0 +1,19 @@
+#!/bin/sh
+# Paseo daemon/CLI entry point for the paseo-server snap.
+set -eu
+
+# The daemon runs the user's agent CLIs and git/gh from the host. Classic
+# snaps inherit the session environment, but desktop sessions often omit
+# ~/.local/bin, where agent installers put their binaries.
+if [ -n "${HOME:-}" ]; then
+  PATH="$HOME/.local/bin:$HOME/bin:$PATH"
+  export PATH
+fi
+
+# Let Paseo's terminal worker re-enter through this stable wrapper instead of
+# resolving an npm bin script whose shebang expects `node` on PATH.
+export PASEO_CLI="${PASEO_CLI:-$SNAP/bin/paseo}"
+
+exec "$SNAP/usr/bin/node" \
+  "$SNAP/usr/lib/node_modules/@getpaseo/cli/dist/index.js" \
+  "$@"

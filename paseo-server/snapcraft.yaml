@@ -1,0 +1,48 @@
+name: paseo-server
+title: Paseo Server
+base: core24
+version: "0.21.0"
+summary: Run the Paseo daemon and CLI on servers and dev boxes
+description: |
+  Paseo is an open-source agentic development environment. Its daemon runs
+  coding agents on a machine and lets desktop, mobile, web and CLI clients
+  drive them from anywhere.
+
+  This snap bundles Node.js and the official @getpaseo/cli npm package. It
+  provides the daemon and CLI without requiring Node.js or npm on the host.
+  Start it with `paseo-server` (or `paseo-server.paseo`), pair a client, and
+  install the agent CLIs you use on the host.
+
+  Classic confinement is required because the daemon starts host-installed
+  agent CLIs (Claude Code, Codex, ...), git, gh and shells in your projects.
+
+  Upstream: https://paseo.sh
+grade: stable
+confinement: classic
+license: Apache-2.0
+website: https://paseo.sh
+contact: https://paseo.sh
+source-code: https://github.com/getpaseo/paseo
+issues: https://github.com/getpaseo/paseo/issues
+icon: snap/gui/paseo-server.png
+
+platforms:
+  amd64:
+
+apps:
+  paseo-server:
+    command: bin/paseo
+  paseo:
+    command: bin/paseo
+
+parts:
+  paseo:
+    plugin: nil
+    build-packages:
+      - curl
+      - xz-utils
+    override-build: |
+      "$CRAFT_PROJECT_DIR/scripts/build-payload.sh" \
+        "$CRAFT_PROJECT_VERSION" \
+        "$CRAFT_PART_INSTALL" \
+        "$CRAFT_PART_BUILD"
