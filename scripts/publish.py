@@ -21,6 +21,10 @@ GITHUB = "https://api.github.com/repos/getpaseo/paseo/releases?per_page=30"
 NPM = "https://registry.npmjs.org/@getpaseo%2Fcli"
 STORE = "https://api.snapcraft.io/v2/snaps/info/{}"
 SNAPCRAFT = shutil.which("snapcraft") or "/snap/bin/snapcraft"
+REPO = os.environ.get("GITHUB_REPOSITORY")
+TOKEN = os.environ.get("GITHUB_TOKEN")
+SHA = os.environ.get("GITHUB_SHA", "main")
+RUN = os.environ.get("GITHUB_RUN_ID")
 
 
 def fetch(url, headers=None):
@@ -131,25 +135,100 @@ def run(args, dry_run, cwd=None):
 
 
 def build(snap, version, dry_run):
-    manifest = ROOT / snap / "snapcraft.yaml"
-    original = manifest.read_text()
-    patched, count = re.subn(
-        r'(?m)^version: .*$', f'version: "{version}"', original, count=1
-    )
-    if count != 1:
-        raise SystemExit(f"{manifest}: cannot set version")
     if dry_run:
         print(f"[dry-run] build {snap} {version}")
         return None
-    manifest.write_text(patched)
+    project = ROOT / snap
+    version_file = project / ".publish-version"
+    original = version_file.read_text() if version_file.exists() else None
+    version_file.write_text(version + "\n")
+    artifact = project / f"{snap}_{version}_amd64.snap"
     try:
-        run(["sudo", SNAPCRAFT, "pack", "--destructive-mode"], dry_run, ROOT / snap)
+        # adopt-info resolves from .publish-version during pull; clear cached
+        # pull/build state so a second channel build cannot reuse the first.
+        run(["sudo", "rm", "-rf", "parts", "stage", "prime"], dry_run, project)
+        run(["sudo", "rm", "-f", artifact], dry_run)
+        run(["sudo", SNAPCRAFT, "pack", "--destructive-mode"], dry_run, project)
     finally:
-        manifest.write_text(original)
-    artifact = ROOT / snap / f"{snap}_{version}_amd64.snap"
+        if original is None:
+            version_file.unlink(missing_ok=True)
+        else:
+            version_file.write_text(original)
     if not artifact.exists():
         raise SystemExit(f"missing build artifact: {artifact}")
     return artifact
+
+
+def github(method, path, payload=None):
+    if not (REPO and TOKEN):
+        return None
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {TOKEN}",
+    }
+    data = json.dumps(payload).encode() if payload is not None else None
+    request = urllib.request.Request(
+        f"https://api.github.com/repos/{REPO}{path}",
+        data=data,
+        headers=headers,
+        method=method,
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+
+
+def create_releases(store, dry_run):
+    if not (REPO and TOKEN):
+        print("github releases skipped: GITHUB_REPOSITORY/GITHUB_TOKEN unset")
+        return
+    for snap, channels in store.items():
+        revisions = {}
+        for risk, channel in channels.items():
+            entry = revisions.setdefault(
+                channel["revision"],
+                {"version": channel["version"], "channels": []},
+            )
+            entry["channels"].append(risk)
+        for revision, info in sorted(revisions.items()):
+            tag = f"{snap}-v{info['version']}-r{revision}"
+            risks = ",".join(sorted(info["channels"]))
+            if dry_run:
+                print(f"[dry-run] GitHub release {tag} ({risks})")
+                continue
+            if github("GET", f"/releases/tags/{tag}"):
+                continue
+            if snap == "paseo-desktop":
+                upstream = f"https://github.com/getpaseo/paseo/releases/tag/v{info['version']}"
+            else:
+                upstream = f"https://www.npmjs.com/package/@getpaseo/cli/v/{info['version']}"
+            body = "\n".join(
+                [
+                    f"Snap: `{snap}`",
+                    f"Version: `{info['version']}`",
+                    f"Store revision: `{revision}`",
+                    f"Channels: {risks}",
+                    f"Upstream: {upstream}",
+                ]
+            )
+            if RUN:
+                body += f"\nWorkflow run: https://github.com/{REPO}/actions/runs/{RUN}"
+            github(
+                "POST",
+                "/releases",
+                {
+                    "tag_name": tag,
+                    "target_commitish": SHA,
+                    "name": f"{snap} {info['version']} (r{revision})",
+                    "body": body,
+                    "prerelease": "-" in info["version"],
+                    "draft": False,
+                },
+            )
 
 
 def main():
@@ -157,7 +236,8 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
-    for snap, (stable, beta) in upstream().items():
+    versions = upstream()
+    for snap, (stable, beta) in versions.items():
         if not stable:
             print(f"{snap}: no upstream stable release found")
             continue
@@ -185,6 +265,13 @@ def main():
             run(command, args.dry_run)
         for revision, channel in releases:
             run([SNAPCRAFT, "release", snap, revision, channel], args.dry_run)
+
+    # Re-read channels after uploads/releases so GitHub release metadata
+    # reflects the final channel map.
+    create_releases(
+        {snap: store_channels(snap) for snap in versions},
+        args.dry_run,
+    )
 
 
 if __name__ == "__main__":

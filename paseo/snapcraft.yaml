@@ -1,7 +1,6 @@
 name: paseo
 title: Paseo
 base: core24
-version: "0.21.0"
 summary: Run the Paseo daemon and CLI on servers and dev boxes
 description: |
   Paseo is an open-source agentic development environment. Its daemon runs
@@ -26,6 +25,8 @@ source-code: https://github.com/getpaseo/paseo
 issues: https://github.com/getpaseo/paseo/issues
 icon: snap/gui/paseo.png
 
+adopt-info: paseo
+
 platforms:
   amd64:
 
@@ -38,9 +39,18 @@ parts:
     plugin: nil
     build-packages:
       - curl
+      - jq
       - xz-utils
+    override-pull: |
+      command -v craftctl >/dev/null 2>&1 || \
+        export PATH="/snap/snapcraft/current/libexec/snapcraft:$PATH"
+      craftctl default
+      version="$("$CRAFT_PROJECT_DIR/scripts/resolve-version.sh")"
+      printf '%s\n' "$version" > "$CRAFT_PART_SRC/version"
+      craftctl set version="$version"
     override-build: |
+      version="$(cat "$CRAFT_PART_SRC/version")"
       "$CRAFT_PROJECT_DIR/scripts/build-payload.sh" \
-        "$CRAFT_PROJECT_VERSION" \
+        "$version" \
         "$CRAFT_PART_INSTALL" \
         "$CRAFT_PART_BUILD"

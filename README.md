@@ -55,6 +55,9 @@ sudo apt-get install -y patchelf binutils   # classic linter
 (cd paseo-desktop && snapcraft pack)
 ```
 
+Versions are resolved at build time, not pinned in `snapcraft.yaml`. A local
+build uses `.publish-version` if present, otherwise the latest stable upstream
+release. The publisher writes that file temporarily for stable/beta builds.
 Both snaps are `amd64` only because upstream publishes Linux desktop artifacts
 for x86-64 only. Artifacts:
 
@@ -108,13 +111,18 @@ missing from the Store, and publishes:
 - when stable supersedes beta, the beta channel is moved to the stable revision.
 
 Snaps not yet on the Store are skipped, so the first manual upload is required.
-Use `workflow_dispatch` with `dry_run` to see the plan without building or
-uploading.
+Each published Store revision also gets a GitHub Release and tag such as
+`paseo-desktop-v0.21.0-r1` (version, revision, channels, upstream link). Tags
+are created by CI and are unsigned; your commits are unaffected. Use
+`workflow_dispatch` with `dry_run` to see the plan without building, uploading,
+or creating releases.
 
 ## Versions and packaging notes
 
-- `paseo` version = npm `@getpaseo/cli` version; `paseo-desktop` version =
-  upstream GitHub release. The build scripts verify both.
+- No version pin: `adopt-info` resolves the target from `.publish-version` or
+  the latest stable upstream. The build scripts verify the artifact version.
+- For a local beta build, write the version to `.publish-version` in that
+  project (gitignored), run `snapcraft pack`, then remove it.
 - `paseo/scripts/build-payload.sh` pins Node (`22.24.0` + SHA-256).
 - Desktop build removes `resources/package-type` and sets the in-app updater
   default to `off`; snapd owns updates. The build fails if upstream changes

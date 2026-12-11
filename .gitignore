@@ -6,3 +6,4 @@
 *.snap.sha256
 __pycache__/
 *.pyc
+**/.publish-version
