@@ -32,7 +32,7 @@ platforms:
 
 apps:
   paseo-desktop:
-    command: opt/Paseo/Paseo
+    command: bin/paseo-desktop
 
 parts:
   paseo:

@@ -5,7 +5,9 @@ Ubuntu snaps for [Paseo](https://paseo.sh):
 - `paseo` — Paseo daemon and CLI, with Node.js bundled.
 - `paseo-desktop` — Paseo's official Linux desktop build, which bundles the daemon.
 
-Both are amd64 classic-confinement snaps.
+Both are amd64 classic-confinement snaps. Each keeps state under
+`~/snap/<snap>/common`, separate from the `.deb` and npm packages. The daemon
+listens on `127.0.0.1:6767`, so run one daemon at a time.
 
 ## Build
 

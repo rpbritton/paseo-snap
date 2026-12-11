@@ -8,6 +8,7 @@ set -eu
 version="${1:?usage: $0 VERSION DEST WORK}"
 dest="${2:?usage: $0 VERSION DEST WORK}"
 work="${3:?usage: $0 VERSION DEST WORK}"
+script_dir="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
 deb="Paseo-${version}-amd64.deb"
 base="https://github.com/getpaseo/paseo/releases/download/v${version}"
@@ -48,6 +49,10 @@ if [ "$deb_version" != "$version" ]; then
 fi
 
 dpkg-deb -x "$deb" "$dest"
+
+# Launch through a wrapper that keeps the daemon and Electron state inside the
+# snap's per-instance common directory.
+install -Dm755 "$script_dir/../snap/local/launch" "$dest/bin/paseo-desktop"
 
 # The snap store, not the app, owns updates. The Debian payload ships a
 # package-type marker that makes electron-updater install a .deb with dpkg.

@@ -14,6 +14,11 @@ fi
 # resolving an npm bin script whose shebang expects `node` on PATH.
 export PASEO_CLI="${PASEO_CLI:-$SNAP/bin/paseo}"
 
+# Keep state in the snap's per-instance common directory. Without this, every
+# version of the snap, the .deb, and npm all write ~/.paseo.
+state_root="${SNAP_USER_COMMON:-${XDG_DATA_HOME:-$HOME/.local/share}/snap-paseo}"
+export PASEO_HOME="${PASEO_HOME:-$state_root/paseo}"
+
 exec "$SNAP/usr/bin/node" \
   "$SNAP/usr/lib/node_modules/@getpaseo/cli/dist/index.js" \
   "$@"

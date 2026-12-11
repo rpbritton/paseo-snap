@@ -1,0 +1,12 @@
+#!/bin/sh
+# Paseo desktop entry point for the paseo-desktop snap.
+set -eu
+
+# Keep both the daemon state and Electron profile in the snap's per-instance
+# common directory so they do not collide with the .deb/npm build or with
+# parallel installs of this snap.
+state_root="${SNAP_USER_COMMON:-${XDG_DATA_HOME:-$HOME/.local/share}/snap-paseo-desktop}"
+export PASEO_HOME="${PASEO_HOME:-$state_root/paseo}"
+export PASEO_ELECTRON_USER_DATA_DIR="${PASEO_ELECTRON_USER_DATA_DIR:-$state_root/electron}"
+
+exec "$SNAP/opt/Paseo/Paseo" "$@"
