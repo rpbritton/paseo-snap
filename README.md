@@ -5,9 +5,24 @@ Ubuntu snaps for [Paseo](https://paseo.sh):
 - `paseo` — Paseo daemon and CLI, with Node.js bundled.
 - `paseo-desktop` — Paseo's official Linux desktop build, which bundles the daemon.
 
-Both are amd64 classic-confinement snaps. Each keeps state under
-`~/snap/<snap>/common`, separate from the `.deb` and npm packages. The daemon
-listens on `127.0.0.1:6767`, so run one daemon at a time.
+Both are amd64 snaps. Each keeps state under `~/snap/<snap>/common`, separate
+from the `.deb` and npm packages.
+
+The daemon defaults to `127.0.0.1:6767`. To run more than one, give each its
+own port before starting it:
+
+```sh
+paseo daemon config set daemon.listen 127.0.0.1:6768
+```
+
+For `paseo-desktop`, point at its snap home:
+
+```sh
+paseo --home ~/snap/paseo-desktop/common/paseo \
+  daemon config set daemon.listen 127.0.0.1:6769
+```
+
+Restart the daemon or desktop app after changing the port.
 
 ## Build
 
