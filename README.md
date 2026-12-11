@@ -65,7 +65,7 @@ for x86-64 only. Artifacts:
 
 ```sh
 sudo snap install --dangerous --classic paseo/paseo_0.21.0_amd64.snap
-sudo snap install --dangerous --classic paseo-desktop/paseo-desktop_0.20.3_amd64.snap
+sudo snap install --dangerous --classic paseo-desktop/paseo-desktop_0.21.0_amd64.snap
 
 paseo --version
 paseo-desktop        # or launch Paseo from the app menu
@@ -73,24 +73,43 @@ paseo-desktop        # or launch Paseo from the app menu
 
 ## Publish
 
+Register the names and request classic once:
+
 ```sh
 snapcraft login
 snapcraft register paseo
 snapcraft register paseo-desktop
-# request classic for both in the queue linked above, then upload:
-snapcraft upload --release=edge paseo/paseo_0.21.0_amd64.snap
-snapcraft upload --release=edge paseo-desktop/paseo-desktop_0.20.3_amd64.snap
 ```
 
-CI builds both snaps on pushes and pull requests. Publishing is manual
-(`workflow_dispatch` with a channel) and uses the
-`SNAPCRAFT_STORE_CREDENTIALS` secret:
+Create a restricted store credential and save it as the repository secret
+`SNAPCRAFT_STORE_CREDENTIALS`:
 
 ```sh
 snapcraft export-login --snaps=paseo,paseo-desktop \
   --acls=package_access,package_push,package_update,package_release \
   --expires=2027-12-31 store-login.txt
 ```
+
+The first revision of each snap needs classic approval. Upload it manually to
+`edge`, then wait for approval:
+
+```sh
+snapcraft upload --release=edge paseo/paseo_0.21.0_amd64.snap
+snapcraft upload --release=edge paseo-desktop/paseo-desktop_0.21.0_amd64.snap
+```
+
+After that, `.github/workflows/publish.yml` runs daily at 06:17 UTC (and on
+manual dispatch). It resolves stable/beta from the GitHub releases for
+`paseo-desktop` and from npm dist-tags for `paseo`, builds only versions
+missing from the Store, and publishes:
+
+- the stable target to `stable`;
+- the beta target to `beta`;
+- when stable supersedes beta, the beta channel is moved to the stable revision.
+
+Snaps not yet on the Store are skipped, so the first manual upload is required.
+Use `workflow_dispatch` with `dry_run` to see the plan without building or
+uploading.
 
 ## Versions and packaging notes
 

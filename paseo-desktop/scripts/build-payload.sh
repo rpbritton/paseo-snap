@@ -18,25 +18,31 @@ cd "$work"
 if [ ! -f "$deb" ]; then
   curl -fL --retry 3 --retry-delay 2 -o "$deb" "$base/$deb"
 fi
-if [ ! -f SHA256SUMS-desktop-linux.txt ]; then
-  curl -fL --retry 3 --retry-delay 2 \
-    -o SHA256SUMS-desktop-linux.txt \
-    "$base/SHA256SUMS-desktop-linux.txt"
-fi
-
-# Verify only the artifact we consume; the upstream sums file lists all formats.
-awk -v f="$deb" '$2 == f' SHA256SUMS-desktop-linux.txt > "$deb.sha256"
-if [ ! -s "$deb.sha256" ]; then
-  echo "No checksum for $deb in SHA256SUMS-desktop-linux.txt" >&2
+# Stable releases publish SHA256SUMS-desktop-linux.txt; prereleases currently
+# do not. Verify when present, but do not block prerelease builds on it.
+rm -f SHA256SUMS-desktop-linux.txt
+if curl -fL --retry 3 --retry-delay 2 \
+  -o SHA256SUMS-desktop-linux.txt \
+  "$base/SHA256SUMS-desktop-linux.txt"; then
+  awk -v f="$deb" '$2 == f' SHA256SUMS-desktop-linux.txt > "$deb.sha256"
+  if [ ! -s "$deb.sha256" ]; then
+    echo "No checksum for $deb in SHA256SUMS-desktop-linux.txt" >&2
+    exit 1
+  fi
+  sha256sum -c "$deb.sha256"
+elif [ "${version#*-}" = "$version" ]; then
+  echo "Missing checksums for stable release $version" >&2
   exit 1
+else
+  echo "No checksums for prerelease $version; relying on HTTPS" >&2
 fi
-sha256sum -c "$deb.sha256"
 
 if [ "$(dpkg-deb -f "$deb" Architecture)" != "amd64" ]; then
   echo "Unexpected Debian architecture in $deb" >&2
   exit 1
 fi
-if [ "$(dpkg-deb -f "$deb" Version)" != "$version" ]; then
+deb_version="$(dpkg-deb -f "$deb" Version | tr '~' '-')"
+if [ "$deb_version" != "$version" ]; then
   echo "Debian package version does not match $version" >&2
   exit 1
 fi

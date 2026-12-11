@@ -1,7 +1,7 @@
 name: paseo-desktop
 title: Paseo Desktop
 base: core24
-version: "0.20.3"
+version: "0.21.0"
 summary: Run coding agents in parallel from your desktop
 description: |
   Paseo is an open-source agentic development environment. It runs coding
