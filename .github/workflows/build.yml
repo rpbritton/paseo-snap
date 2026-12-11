@@ -27,7 +27,7 @@ jobs:
       matrix:
         project:
           - paseo
-          - paseo-server
+          - paseo-desktop
     steps:
       - uses: actions/checkout@v4
 

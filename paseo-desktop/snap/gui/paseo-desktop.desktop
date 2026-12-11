@@ -1,8 +1,8 @@
 [Desktop Entry]
 Name=Paseo
 Comment=Run coding agents in parallel
-Exec=paseo.paseo-desktop %U
-Icon=${SNAP}/meta/gui/paseo.png
+Exec=paseo-desktop %U
+Icon=${SNAP}/meta/gui/paseo-desktop.png
 Terminal=false
 Type=Application
 StartupWMClass=Paseo

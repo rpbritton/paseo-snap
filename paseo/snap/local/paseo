@@ -1,5 +1,5 @@
 #!/bin/sh
-# Paseo daemon/CLI entry point for the paseo-server snap.
+# Paseo daemon/CLI entry point for the paseo snap.
 set -eu
 
 # The daemon runs the user's agent CLIs and git/gh from the host. Classic

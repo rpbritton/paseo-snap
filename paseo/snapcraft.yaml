@@ -1,19 +1,20 @@
 name: paseo
 title: Paseo
 base: core24
-version: "0.20.3"
-summary: Run coding agents in parallel from your desktop
+version: "0.21.0"
+summary: Run the Paseo daemon and CLI on servers and dev boxes
 description: |
-  Paseo is an open-source agentic development environment. It runs coding
-  agents such as Claude Code, Codex, Copilot and OpenCode on your machine and
-  lets you drive them from one window, the web, or your phone.
+  Paseo is an open-source agentic development environment. Its daemon runs
+  coding agents on a machine and lets desktop, mobile, web and CLI clients
+  drive them from anywhere.
 
-  This snap packages the official Linux desktop build, which bundles its own
-  daemon and the Paseo CLI. Paseo does not ship an agent: install at least one
-  provider CLI yourself, plus git and (optionally) the GitHub CLI.
+  This snap bundles Node.js and the official @getpaseo/cli npm package. It
+  provides the daemon and CLI without requiring Node.js or npm on the host.
+  Start it with `paseo`, pair a client, and install the agent CLIs you use on
+  the host.
 
-  Classic confinement is required because Paseo starts the tools installed on
-  the host and reads and writes your projects and dotfiles in place.
+  Classic confinement is required because the daemon starts host-installed
+  agent CLIs (Claude Code, Codex, ...), git, gh and shells in your projects.
 
   Upstream: https://paseo.sh
 grade: stable
@@ -29,18 +30,15 @@ platforms:
   amd64:
 
 apps:
-  # `snap install paseo` puts the bundled CLI on PATH as /snap/bin/paseo.
   paseo:
-    command: opt/Paseo/resources/bin/paseo
-  paseo-desktop:
-    command: opt/Paseo/Paseo
+    command: bin/paseo
 
 parts:
   paseo:
     plugin: nil
     build-packages:
       - curl
-      - perl
+      - xz-utils
     override-build: |
       "$CRAFT_PROJECT_DIR/scripts/build-payload.sh" \
         "$CRAFT_PROJECT_VERSION" \
