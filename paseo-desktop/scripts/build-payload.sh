@@ -53,6 +53,7 @@ dpkg-deb -x "$deb" "$dest"
 # Launch through a wrapper that keeps the daemon and Electron state inside the
 # snap's per-instance common directory.
 install -Dm755 "$script_dir/../snap/local/launch" "$dest/bin/paseo-desktop"
+install -Dm755 "$script_dir/../snap/local/cli" "$dest/bin/paseo-cli"
 
 # The desktop app can install this shim into ~/.local/bin as `paseo`. That
 # invocation runs outside snapd, so default its state to the same snap common

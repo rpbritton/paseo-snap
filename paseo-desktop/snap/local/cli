@@ -1,0 +1,10 @@
+#!/bin/sh
+# Headless Paseo CLI entry point for the paseo-desktop snap.
+set -eu
+
+# Use the same daemon home as the GUI so the CLI can inspect or control the
+# desktop daemon, and so it works without a running GUI.
+state_root="${SNAP_USER_COMMON:-${XDG_DATA_HOME:-$HOME/.local/share}/snap-paseo-desktop}"
+export PASEO_HOME="${PASEO_HOME:-$state_root/paseo}"
+
+exec "$SNAP/opt/Paseo/resources/bin/paseo" "$@"

@@ -33,6 +33,8 @@ platforms:
 apps:
   paseo-desktop:
     command: bin/paseo-desktop
+  paseo:
+    command: bin/paseo-cli
 
 parts:
   paseo:
