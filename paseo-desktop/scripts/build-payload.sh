@@ -54,6 +54,33 @@ dpkg-deb -x "$deb" "$dest"
 # snap's per-instance common directory.
 install -Dm755 "$script_dir/../snap/local/launch" "$dest/bin/paseo-desktop"
 
+# The desktop app can install this shim into ~/.local/bin as `paseo`. That
+# invocation runs outside snapd, so default its state to the same snap common
+# directory as the GUI instead of ~/.paseo.
+cli="$dest/opt/Paseo/resources/bin/paseo"
+awk '
+  { print }
+  /^RESOURCES_DIR=/ && !added {
+    print ""
+    print "# Installed into ~/.local/bin, this runs outside snapd. Keep state"
+    print "# in the snap instance common directory."
+    print "if [ -z \"${PASEO_HOME:-}\" ]; then"
+    print "  case \"$SCRIPT_PATH\" in"
+    print "    /snap/*/*)"
+    print "      snap_name=${SCRIPT_PATH#/snap/}"
+    print "      snap_name=${snap_name%%/*}"
+    print "      PASEO_HOME=\"${HOME}/snap/${snap_name}/common/paseo\""
+    print "      export PASEO_HOME"
+    print "      ;;"
+    print "  esac"
+    print "fi"
+    added=1
+  }
+' "$cli" > "$cli.new"
+mv "$cli.new" "$cli"
+chmod 755 "$cli"
+grep -q 'snap_name=' "$cli"
+
 # The snap store, not the app, owns updates. The Debian payload ships a
 # package-type marker that makes electron-updater install a .deb with dpkg.
 # Remove it so that path is impossible from inside the snap.
