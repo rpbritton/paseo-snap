@@ -8,5 +8,8 @@ set -eu
 state_root="${SNAP_USER_COMMON:-${XDG_DATA_HOME:-$HOME/.local/share}/snap-paseo-desktop}"
 export PASEO_HOME="${PASEO_HOME:-$state_root/paseo}"
 export PASEO_ELECTRON_USER_DATA_DIR="${PASEO_ELECTRON_USER_DATA_DIR:-$state_root/electron}"
+export PASEO_CLI="${PASEO_CLI:-$SNAP/opt/Paseo/resources/bin/paseo}"
+PATH="$SNAP/opt/Paseo/resources/bin:$SNAP/bin:$PATH"
+export PATH
 
 exec "$SNAP/opt/Paseo/Paseo" "$@"
