@@ -12,9 +12,6 @@ description: |
   Start it with `paseo`, pair a client, and install the agent CLIs you use on
   the host.
 
-  Classic confinement is required because the daemon starts host-installed
-  agent CLIs (Claude Code, Codex, ...), git, gh and shells in your projects.
-
   Upstream: https://paseo.sh
 grade: stable
 confinement: classic

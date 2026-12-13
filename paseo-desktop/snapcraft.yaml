@@ -8,12 +8,11 @@ description: |
   lets you drive them from one window, the web, or your phone.
 
   This snap packages the official Linux desktop build, which bundles its own
-  daemon. Paseo does not ship an agent: install at least one provider CLI
-  yourself, plus git and (optionally) the GitHub CLI. For the Paseo CLI, install
-  the `paseo` snap.
+  daemon and CLI. Paseo does not ship an agent: install at least one provider
+  CLI yourself, plus git and (optionally) the GitHub CLI.
 
-  Classic confinement is required because Paseo starts the tools installed on
-  the host and reads and writes your projects and dotfiles in place.
+  The bundled CLI is `paseo-desktop.paseo`; install the `paseo` snap for a
+  headless daemon.
 
   Upstream: https://paseo.sh
 grade: stable
