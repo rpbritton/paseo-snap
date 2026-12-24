@@ -40,3 +40,28 @@ jobs:
           else
             python3 scripts/publish.py
           fi
+
+  # Temporary bridge while the Store revisions are waiting on classic review.
+  # Publishes built snaps as versioned GitHub Releases without touching the Store.
+  github-releases:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install snapcraft and linter tools
+        run: |
+          sudo snap install snapcraft --classic
+          sudo apt-get update
+          sudo apt-get install -y patchelf binutils
+
+      - name: Build and publish GitHub releases
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python3 scripts/publish.py --github-only --dry-run
+          else
+            python3 scripts/publish.py --github-only
+          fi

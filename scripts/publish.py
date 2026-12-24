@@ -182,6 +182,72 @@ def github(method, path, payload=None):
         raise
 
 
+def gh(args):
+    print("+ gh " + " ".join(str(arg) for arg in args))
+    env = os.environ.copy()
+    if TOKEN:
+        env.setdefault("GH_TOKEN", TOKEN)
+    subprocess.run(["gh", *args], cwd=ROOT, env=env, check=True)
+
+
+def upstream_url(snap, version):
+    if snap == "paseo-desktop":
+        return f"https://github.com/getpaseo/paseo/releases/tag/v{version}"
+    return f"https://www.npmjs.com/package/@getpaseo/cli/v/{version}"
+
+
+def github_only(dry_run):
+    """Build and publish versioned GitHub releases without the Store."""
+    versions = upstream()
+    for snap, (stable, beta) in versions.items():
+        if not stable:
+            print(f"{snap}: no upstream stable release found")
+            continue
+        targets = [(stable, False)]
+        if beta and core(beta) > core(stable):
+            targets.append((beta, True))
+        for version, prerelease in targets:
+            tag = f"{snap}-v{version}"
+            artifact = ROOT / snap / f"{snap}_{version}_amd64.snap"
+            if dry_run:
+                print(f"[dry-run] GitHub release {tag}")
+                build(snap, version, True)
+                continue
+            if not (REPO and TOKEN):
+                print("github releases skipped: GITHUB_REPOSITORY/GITHUB_TOKEN unset")
+                return
+            release = github("GET", f"/releases/tags/{tag}")
+            if release is not None:
+                names = {asset.get("name") for asset in release.get("assets", [])}
+                if artifact.name in names:
+                    print(f"{tag}: release and asset already exist")
+                    continue
+            artifact = build(snap, version, False)
+            body = "\n".join(
+                [
+                    f"Snap: `{snap}`",
+                    f"Version: `{version}`",
+                    f"Upstream: {upstream_url(snap, version)}",
+                    "Built snap attached while Store publishing is pending.",
+                ]
+            )
+            if RUN:
+                body += f"\nWorkflow run: https://github.com/{REPO}/actions/runs/{RUN}"
+            if release is None:
+                args = [
+                    "release", "create", tag, str(artifact),
+                    "--repo", REPO,
+                    "--target", SHA,
+                    "--title", f"{snap} {version}",
+                    "--notes", body,
+                ]
+                if prerelease:
+                    args.append("--prerelease")
+                gh(args)
+            else:
+                gh(["release", "upload", tag, str(artifact), "--repo", REPO, "--clobber"])
+
+
 def create_releases(store, dry_run):
     if not (REPO and TOKEN):
         print("github releases skipped: GITHUB_REPOSITORY/GITHUB_TOKEN unset")
@@ -234,7 +300,16 @@ def create_releases(store, dry_run):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--github-only",
+        action="store_true",
+        help="Build snapshots and publish versioned GitHub releases without the Store",
+    )
     args = parser.parse_args()
+
+    if args.github_only:
+        github_only(args.dry_run)
+        return
 
     versions = upstream()
     for snap, (stable, beta) in versions.items():
